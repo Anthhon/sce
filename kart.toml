@@ -1,0 +1,8 @@
+[package]
+name = "sce-boilerplate"
+version = "0.1.0"
+std = "c11"
+
+[build]
+cflags = ["-Wall", "-Werror", "-Wextra", "-pedantic"]
+ldflags = ["-lraylib"]
