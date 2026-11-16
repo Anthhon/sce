@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include <raylib.h>
 
 typedef struct {
     const char* name;
@@ -10,6 +11,7 @@ typedef struct {
     uint16_t height;
     uint16_t fps;
     
+    Font font;
     int flags;
 } window_t;
 

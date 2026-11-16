@@ -7,4 +7,8 @@ typedef struct {
     int last_modified;
 } file_t;
 
+
+int file_load(file_t* file, char* name);
+int file_check(char* filepath);
+
 #endif // FILE_H_

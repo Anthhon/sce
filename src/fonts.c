@@ -1,4 +1,6 @@
+#include "window.h"
 #include "fonts.h"
+#include "log.h"
 #include <stddef.h>
 #include <raylib.h>
 
@@ -7,15 +9,23 @@ const unsigned char jetbrains_mono_data[] = {
     #embed "../fonts/jetbrains/fonts/ttf/JetBrainsMono-Regular.ttf"
 };
 
-Font LoadFontEmbed(const unsigned char* font_data, int fontSize)
+// WARNING: current parameters are implemented in a way that this
+// functions can later be used to import a variety of fonts
+int font_load_embed(const unsigned char* font_data, int font_size)
 {
-    Font font = { 0 };
-
-    if (font_data != NULL)
-    {
-        // Loading font from memory data
-        font = LoadFontFromMemory(".ttf", font_data, sizeof font_data, fontSize, NULL, 0);
+    if (font_data != NULL) {
+        window.font = LoadFontFromMemory(".ttf", font_data, sizeof font_data, font_size, NULL, 0);
     }
 
-    return font;
+    if (window.font.texture.id == 0) {
+        LOG_ERR("Could not load font texture\n");
+        return 1;
+    }
+
+    GenTextureMipmaps(&window.font.texture);
+    SetTextureFilter(window.font.texture, TEXTURE_FILTER_ANISOTROPIC_16X);
+    SetTextLineSpacing(2);
+
+    return 0;
 }
+

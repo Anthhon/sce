@@ -6,8 +6,6 @@
 #include "color.h"
 #include "log.h"
 
-#define FONT_SIZE 32
-
 #define REQUIRED_ARGS \
     REQUIRED_STRING_ARG(input_file, "input", "Input file path")
 
@@ -26,20 +24,9 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    // Getting file content
-    if (!FileExists(args.input_file)) {
-        LOG_ERR(1, "%s does not exist!\n", args.input_file);
-    } else if (!IsPathFile(args.input_file)) {
-        LOG_ERR(1, "%s is not a file path\n", args.input_file);
-    }
-
     file_t file = {0};
-    file.name = args.input_file;
-    file.last_modified = GetFileModTime(file.name);
-    file.content = LoadFileText(file.name);
-    if (file.content == NULL) {
-        LOG_ERR(1, "Failed to load %s\n", file.name);
-
+    if (file_load(&file, args.input_file)) {
+        LOG_CRT(1, "Failed to load: %s\n", args.input_file);
     }
 
     // Initializing window context
@@ -47,15 +34,10 @@ int main(int argc, char** argv)
     InitWindow(window.width, window.height, window.name);
     SetTargetFPS(window.fps);
 
-    // Load custom font
-    Font font = LoadFontEmbed(jetbrains_mono_data, FONT_SIZE);
-    if (font.texture.id == 0) {
-        LOG_WRN("Failed to load font\n");
+    // Load custom embed font
+    if (font_load_embed(jetbrains_mono_data, FONT_SIZE)) {
+        LOG_WRN("Running program with default font\n");
     }
-
-    GenTextureMipmaps(&font.texture);
-    SetTextureFilter(font.texture, TEXTURE_FILTER_ANISOTROPIC_16X);
-    SetTextLineSpacing(2);
 
     while (!WindowShouldClose())
     {
@@ -75,10 +57,10 @@ int main(int argc, char** argv)
         {
             ClearBackground(COLOR_BACKGROUND);
             DrawTextEx(
-                    font,
+                    window.font,
                     file.content,
-                    (Vector2){ 0.0f, 0.0f },
-                    font.baseSize,
+                    (Vector2){ 32.0f, 32.0f },
+                    window.font.baseSize,
                     0.0f,
                     COLOR_TEXT
                     );
@@ -86,7 +68,7 @@ int main(int argc, char** argv)
         EndDrawing();
     }
 
-    UnloadFont(font);
+    UnloadFont(window.font);
     UnloadFileText(file.content);
 
     CloseWindow();
