@@ -1,4 +1,4 @@
-#include "raylib.h"
+#include <raylib.h>
 #include "window.h"
 
 window_t window = {
@@ -10,6 +10,6 @@ window_t window = {
     .fps = 60,
     .flags = (FLAG_WINDOW_MAXIMIZED |
               FLAG_WINDOW_RESIZABLE |
-              FLAG_MSAA_4X_HINT |
+              FLAG_MSAA_4X_HINT     |
               FLAG_VSYNC_HINT),
 };
