@@ -1,8 +1,6 @@
 #ifndef FONTS_H_
 #define FONTS_H_
 
-#define FONT_SIZE 32
-
 #include <raylib.h>
 
 extern const unsigned char jetbrains_mono_data[];

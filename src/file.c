@@ -1,17 +1,161 @@
-#include <stdbool.h>
 #include <raylib.h>
+#include <stdlib.h>
+#include <string.h>
 #include "file.h"
 #include "log.h"
 
+static int line_grow(line_t* line)
+{
+    if (line == NULL) {
+        LOG_ERR("Could not grow invalid line buffer\n");
+        return 1;
+    }
+
+    size_t new_capacity = line->capacity * 2;
+    char* tmp = (char*)realloc(line->data, new_capacity * sizeof(*line->data));
+    if (tmp == NULL) {
+        LOG_ERR("Could not grow line buffer\n");
+        return 1;
+    }
+
+    line->data = tmp;
+    line->capacity = new_capacity;
+    return 0;
+}
+
+static int line_append(char c, line_t* line)
+{
+    if (line == NULL) {
+        LOG_ERR("Could not append character to NULL line\n");
+        return 1;
+    }
+
+    if (line->used == line->capacity) {
+        if (line_grow(line)) return 1;
+    }
+
+    line->data[line->used++] = c;
+    line->data[line->used] = '\0';
+    return 0;
+}
+
+static int line_init(line_t* line)
+{
+    if (line == NULL) return 1;
+
+    line->used = 0;
+    line->capacity = 2;
+    line->data = (char*)calloc(line->capacity, sizeof(*line->data));
+    if (line->data == NULL) {
+        LOG_ERR("Could not allocate enough memory\n");
+        return 1;
+    }
+
+    return 0;
+}
+
+static int text_grow(text_t* text)
+{
+    if (text == NULL) {
+        LOG_ERR("Could not grow invalid text buffer\n");
+        return 1;
+    }
+
+    size_t new_capacity = text->capacity * 2;
+    line_t* tmp = (line_t*)realloc(text->lines, new_capacity * sizeof(*text->lines));
+    if (tmp == NULL) {
+        LOG_ERR("Could not grow text buffer\n");
+        return 1;
+    }
+
+    text->lines = tmp;
+    text->capacity = new_capacity;
+    return 0;
+}
+
+static int text_init(text_t* text)
+{
+    if (text == NULL) return 1;
+
+    text->used = 0;
+    text->capacity = 1;
+    text->lines = (line_t*)calloc(text->capacity, sizeof(*text->lines));
+    if (text->lines == NULL) {
+        LOG_ERR("Could not allocate enough memory\n");
+        return 1;
+    }
+
+    return 0;
+}
+
+static int text_new_line(text_t* text)
+{
+    if (text == NULL) return 1;
+
+    if (text->used == text->capacity) {
+        if (text_grow(text)) return 1;
+    }
+
+    if (line_init(&text->lines[text->used])) return 1;
+    ++text->used;
+
+    return 0;
+}
+
+static int file_parse(file_t* file, const char* content)
+{
+    if (text_init(&file->text)) {
+        LOG_ERR("Could not initialize %s text buffer\n", file->name);
+        return 1;
+    }
+
+    if (text_new_line(&file->text)) {
+        LOG_ERR("Could not initialize %s line buffer\n", file->name);
+        return 1;
+    }
+
+    for (size_t i = 0; i < file->length; ++i) {
+        char c = content[i];
+
+        if (c == '\r') continue;
+
+        if (c == '\n') {
+            if (text_new_line(&file->text)) return 1;
+            continue;
+        }
+
+        if (line_append(c, &file->text.lines[file->text.used - 1])) return 1;
+    }
+
+    return 0;
+}
+
 int file_load(file_t* file, char* name)
 {
+    if (file == NULL || name == NULL) return 1;
     if (file_check(name)) return 1;
 
+    memset(file, 0, sizeof(*file));
     file->name = name;
-    file->last_modified = GetFileModTime(file->name);
-    file->content = LoadFileText(file->name);
+    file->last_modified = GetFileModTime(name);
 
-    return (file->content == NULL) ? 1 : 0;    
+    char* content = LoadFileText(name);
+    if (content == NULL) {
+        LOG_ERR("Could not read %s\n", name);
+        return 1;
+    }
+    file->length = strlen(content);
+
+    int failed = file_parse(file, content);
+    UnloadFileText(content);
+
+    if (failed) {
+        file_free(file);
+        return 1;
+    }
+
+    LOG_INF("File %s loaded successfully\n", name);
+    return 0;
 }
 
 int file_check(char* filepath)
@@ -19,12 +163,28 @@ int file_check(char* filepath)
     if (!FileExists(filepath)) {
         LOG_ERR("Couldn't find %s\n", filepath);
         return 1;
-    };
+    }
 
     if (!IsPathFile(filepath)) {
         LOG_ERR("%s is not a file\n", filepath);
         return 1;
-    };
+    }
 
     return 0;
 }
+
+void file_free(file_t* file)
+{
+    if (file == NULL) return;
+
+    if (file->text.lines != NULL) {
+        for (size_t i = 0; i < file->text.used; ++i) {
+            free(file->text.lines[i].data);
+        }
+        free(file->text.lines);
+    }
+
+    memset(&file->text, 0, sizeof(file->text));
+    file->length = 0;
+}
+

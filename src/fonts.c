@@ -14,7 +14,7 @@ const unsigned char jetbrains_mono_data[] = {
 int font_load_embed(const unsigned char* font_data, int font_size)
 {
     if (font_data != NULL) {
-        window.font = LoadFontFromMemory(".ttf", font_data, sizeof font_data, font_size, NULL, 0);
+        window.font = LoadFontFromMemory(".ttf", font_data, sizeof jetbrains_mono_data, font_size, NULL, 0);
     }
 
     if (window.font.texture.id == 0) {

@@ -6,6 +6,12 @@
 #include "color.h"
 #include "log.h"
 
+#define UI_FONT_SIZE 24
+#define UI_BAR_SIZE 32.f
+#define UI_SIDEBAR_SIZE 32.f
+#define UI_BORDER_SIZE 16.f
+#define UI_FONT_PADDING (float)UI_FONT_SIZE / 10.f
+
 #define REQUIRED_ARGS \
     REQUIRED_STRING_ARG(input_file, "input", "Input file path")
 
@@ -35,20 +41,22 @@ int main(int argc, char** argv)
     SetTargetFPS(window.fps);
 
     // Load custom embed font
-    if (font_load_embed(jetbrains_mono_data, FONT_SIZE)) {
+    if (font_load_embed(jetbrains_mono_data, UI_FONT_SIZE)) {
         LOG_WRN("Running program with default font\n");
     }
 
     while (!WindowShouldClose())
     {
-        // Reload file when modified
+        window.width = GetScreenWidth();
+        window.height = GetScreenHeight();
+
         int curr_file_modtime = GetFileModTime(file.name);
         if (curr_file_modtime > file.last_modified) {
-            char* new_content = LoadFileText(file.name);
-
-            if (new_content != NULL) {
-                UnloadFileText(file.content);
-                file.content = new_content;
+            file_t new_file = {0};
+            if (file_load(&new_file, file.name) == 0) {
+                file_free(&file);
+                file = new_file;
+            } else {
                 file.last_modified = curr_file_modtime;
             }
         }
@@ -56,20 +64,37 @@ int main(int argc, char** argv)
         BeginDrawing();
         {
             ClearBackground(COLOR_BACKGROUND);
-            DrawTextEx(
-                    window.font,
-                    file.content,
-                    (Vector2){ 32.0f, 32.0f },
-                    window.font.baseSize,
-                    0.0f,
-                    COLOR_TEXT
-                    );
+
+            // Render UI boilerplate
+            DrawRectangle(0, 0, UI_SIDEBAR_SIZE, window.height, COLOR_SIDEBAR);
+
+            // Render file content
+            for (size_t i = 0; i < file.text.used; ++i) {
+                // Render UI sidebar line count
+                DrawTextEx(
+                        window.font,
+                        TextFormat("%u", i),
+                        (Vector2){ 0, UI_BORDER_SIZE + (UI_FONT_PADDING + window.font.baseSize) * i },
+                        UI_FONT_SIZE,
+                        0.0f,
+                        COLOR_TEXT
+                        );
+
+                DrawTextEx(
+                        window.font,
+                        file.text.lines[i].data,
+                        (Vector2){ UI_SIDEBAR_SIZE + UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_PADDING + window.font.baseSize) * i },
+                        UI_FONT_SIZE,
+                        0.0f,
+                        COLOR_TEXT
+                        );
+            }
         }
         EndDrawing();
     }
 
     UnloadFont(window.font);
-    UnloadFileText(file.content);
+    file_free(&file);
 
     CloseWindow();
 
