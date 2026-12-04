@@ -3,6 +3,7 @@
 #include <string.h>
 #include "file.h"
 #include "log.h"
+#include "window.h"
 
 static int line_grow(line_t* line)
 {
@@ -188,3 +189,18 @@ void file_free(file_t* file)
     file->length = 0;
 }
 
+void file_update(file_t* file)
+{
+    int curr_file_modtime = GetFileModTime(file->name);
+
+    if (curr_file_modtime > file->last_modified) {
+        file_t new_file = {0};
+        if (file_load(&new_file, file->name) == 0) {
+            file_free(file);
+            *file = new_file;
+            window_update_sidebar_size(&window, file);
+        } else {
+            file->last_modified = curr_file_modtime;
+        }
+    }
+}

@@ -1,5 +1,6 @@
 #include <raylib.h>
 #include "window.h"
+#include "file.h"
 
 window_t window = {
     .name = "sce",
@@ -13,3 +14,8 @@ window_t window = {
               FLAG_MSAA_4X_HINT     |
               FLAG_VSYNC_HINT),
 };
+
+void window_update_sidebar_size(window_t* window, file_t* file)
+{
+    window->sidebar_len = MeasureText(TextFormat("%lu", file->text.used), window->font.baseSize);
+}

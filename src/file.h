@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 typedef struct {
-    char* data; // Null terminated
+    char* data;
 
     size_t used;
     size_t capacity;
@@ -13,20 +13,23 @@ typedef struct {
 typedef struct {
     line_t* lines;
 
-    size_t used; // Number of lines
+    size_t used;
     size_t capacity;
 } text_t;
 
 typedef struct {
     char* name;
     long last_modified;
-    size_t length; // Bytes of loaded content
+    size_t length;
 
     text_t text;
+    size_t line_pos;
+    size_t file_pos;
 } file_t;
 
 int file_load(file_t* file, char* name);
 int file_check(char* filepath);
 void file_free(file_t* file);
+void file_update(file_t* file);
 
 #endif // FILE_H_

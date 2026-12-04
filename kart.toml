@@ -5,4 +5,4 @@ std = "c23"
 
 [build]
 cflags = ["-Wall", "-Werror", "-Wextra", "-pedantic"]
-ldflags = ["-lraylib", "-lm"]
+ldflags = ["-lraylib", "-lm", "-DTOGGLE_DEBUG"]
