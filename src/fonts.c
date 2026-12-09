@@ -14,11 +14,15 @@ const unsigned char jetbrains_mono_data[] = {
 int font_load_embed(const unsigned char* font_data, int font_size)
 {
     if (font_data != NULL) {
-        window.font = LoadFontFromMemory(".ttf", font_data, sizeof jetbrains_mono_data, font_size, NULL, 0);
+        int codepoints[CODEPOINTS_LEN];
+        for (int i = 0; i < CODEPOINTS_LEN; ++i) codepoints[i] = CODEPOINTS_BASE + i;
+        window.font = LoadFontFromMemory(".ttf", font_data, sizeof jetbrains_mono_data,
+                font_size, codepoints, CODEPOINTS_LEN);
     }
 
     if (window.font.texture.id == 0) {
         LOG_ERR("Could not load font texture\n");
+        window.font = GetFontDefault();
         return 1;
     }
 

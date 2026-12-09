@@ -31,7 +31,7 @@ static int line_append(char c, line_t* line)
         return 1;
     }
 
-    if (line->used == line->capacity) {
+    if (line->used + 1 == line->capacity) {
         if (line_grow(line)) return 1;
     }
 
@@ -125,6 +125,13 @@ static int file_parse(file_t* file, const char* content)
             continue;
         }
 
+        if (c == '\t') {
+            for (int i = 0; i < 4; ++i) {
+                if (line_append(' ', &file->text.lines[file->text.used - 1])) return 1;
+            }
+            continue;
+        }
+
         if (line_append(c, &file->text.lines[file->text.used - 1])) return 1;
     }
 
@@ -191,13 +198,22 @@ void file_free(file_t* file)
 
 void file_update(file_t* file)
 {
-    int curr_file_modtime = GetFileModTime(file->name);
+    long curr_file_modtime = GetFileModTime(file->name);
 
-    if (curr_file_modtime > file->last_modified) {
+    if (curr_file_modtime != 0 && curr_file_modtime != file->last_modified) {
         file_t new_file = {0};
+
         if (file_load(&new_file, file->name) == 0) {
+            size_t row = file->cursor_row;
+            size_t col = file->cursor_col;
+
             file_free(file);
             *file = new_file;
+
+            file->cursor_row = (row < file->text.used) ? row : file->text.used - 1;
+            size_t len = file->text.lines[file->cursor_row].used;
+            file->cursor_col = (col < len) ? col : len;
+
             window_update_sidebar_size(&window, file);
         } else {
             file->last_modified = curr_file_modtime;

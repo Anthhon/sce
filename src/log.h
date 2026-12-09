@@ -2,6 +2,7 @@
 #define LOG_H_
 
 #include <stdio.h>
+#include <stdlib.h>
 
 // Ansii escape codes
 #define ANSI_RESET  "\x1b[0m"
@@ -12,10 +13,13 @@
 #define ANSI_GREEN  "\x1b[32m"
 
 // Log macros
-#define LOG_WRN(...)  fprintf(stderr, ANSI_BOLD ANSI_YELLOW  "[wrn]" ANSI_RESET " sce: " __VA_ARGS__)
-#define LOG_INF(...)  fprintf(stdout, ANSI_BOLD ANSI_CYAN    "[inf]" ANSI_RESET " sce: " __VA_ARGS__)
-#define LOG_ERR(...)  fprintf(stderr, ANSI_BOLD ANSI_RED     "[err]" ANSI_RESET " sce: " __VA_ARGS__);
-#define LOG_CRT(ec, ...)  fprintf(stderr, ANSI_BOLD ANSI_RED "[crt]" ANSI_RESET " sce: " __VA_ARGS__); exit(ec)
+#define LOG_WRN(...) fprintf(stderr, ANSI_BOLD ANSI_YELLOW "[wrn]" ANSI_RESET " sce: " __VA_ARGS__)
+#define LOG_INF(...) fprintf(stdout, ANSI_BOLD ANSI_CYAN   "[inf]" ANSI_RESET " sce: " __VA_ARGS__)
+#define LOG_ERR(...) fprintf(stderr, ANSI_BOLD ANSI_RED    "[err]" ANSI_RESET " sce: " __VA_ARGS__)
+#define LOG_CRT(ec, ...) do { \
+    fprintf(stderr, ANSI_BOLD ANSI_RED "[crt]" ANSI_RESET " sce: " __VA_ARGS__); \
+    exit(ec); \
+} while(0)
 
 #ifdef TOGGLE_DEBUG
 #define LOG_DBG(...) fprintf(stderr, ANSI_BOLD ANSI_GREEN  "[dbg]" ANSI_RESET " kart: " __VA_ARGS__)

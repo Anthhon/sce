@@ -5,7 +5,7 @@
 #include "file.h"
 
 void render_text(window_t* window, file_t* file, size_t i);
-void render_sidebar(window_t* window, file_t* file);
+void render_sidebar(window_t* window);
 void render_linenumber(window_t* window, size_t i);
 void render_cursor(window_t* window, file_t* file);
 

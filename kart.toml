@@ -4,5 +4,5 @@ version = "0.1.0"
 std = "c23"
 
 [build]
-cflags = ["-Wall", "-Werror", "-Wextra", "-pedantic"]
-ldflags = ["-lraylib", "-lm", "-DTOGGLE_DEBUG"]
+cflags = ["-Wall", "-Werror", "-Wextra", "-pedantic", "-DTOGGLE_DEBUG"]
+ldflags = ["-lraylib", "-lm"]

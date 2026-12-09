@@ -25,7 +25,7 @@ void render_sidebar(window_t* window)
 void render_linenumber(window_t* window, size_t i)
 {
     DrawTextEx(window->font,
-            TextFormat("%u", i),
+            TextFormat("%zu", i),
             (Vector2){ UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_PADDING + window->font.baseSize) * i },
             UI_FONT_SIZE, 0.0f, COLOR_TEXT);
 }
@@ -33,17 +33,25 @@ void render_linenumber(window_t* window, size_t i)
 
 void render_cursor(window_t* window, file_t* file)
 {
+    // Solves text misalign from special characters
+    const char* s = file->text.lines[file->cursor_row].data;
+    size_t col = 0;
+
+    for (size_t i = 0; i < file->cursor_col; ++i) {
+        col += ((unsigned char)s[i] & 0xC0) != 0x80;
+    }
+
     // Draw cursor indicator
-    DrawRectangle(
-            UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (window->font.recs->width * file->line_pos),
-            UI_BORDER_SIZE + (UI_FONT_PADDING + window->font.baseSize) * file->file_pos ,
-            window->font.recs->width,
-            window->font.recs->height,
-            COLOR_TEXT_SELECTED);
+    float char_w = MeasureTextEx(window->font, "C", UI_FONT_SIZE, 0.0f).x;
+    float char_h = UI_FONT_SIZE;
+    float x = UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (char_w * col);
+    float y = UI_BORDER_SIZE + (UI_FONT_PADDING + window->font.baseSize) * file->cursor_row;
+    DrawRectangle(x, y, char_w, char_h, COLOR_TEXT_SELECTED);
 
     // Re-draw inverted character over cursor
-    DrawTextEx(window->font,
-            TextFormat("%c", file->text.lines[file->file_pos].data[file->line_pos]),
-            (Vector2){ UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (window->font.recs->width * file->line_pos), UI_BORDER_SIZE + (UI_FONT_PADDING + window->font.baseSize) * file->file_pos },
-            UI_FONT_SIZE, 0.0f, COLOR_TEXT_INVERTED);
+    if (file->cursor_col < file->text.lines[file->cursor_row].used) {
+        int size = 0;
+        int cp = GetCodepointNext(s + file->cursor_col, &size);
+        DrawTextCodepoint(window->font, cp, (Vector2){ x, y }, UI_FONT_SIZE, COLOR_TEXT_INVERTED);
+    }
 }

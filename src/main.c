@@ -57,7 +57,7 @@ int main(int argc, char** argv)
         {
             ClearBackground(COLOR_BACKGROUND);
 
-            render_sidebar(&window, &file);
+            render_sidebar(&window);
 
             // Render window/file content
             for (size_t i = 0; i < file.text.used; ++i) {
@@ -66,6 +66,39 @@ int main(int argc, char** argv)
             }
 
             render_cursor(&window, &file);
+
+            // TODO: Round corners should be behind compilation flags
+            // TODO: Boilerplate footbar ///
+            const char* mode_text = "Editing";
+            int mode_size = MeasureTextEx(window.font, mode_text, window.font.baseSize, .0f).x;
+            Rectangle mode_base = (Rectangle){
+                .width =  (window.font.recs->width * 2) + mode_size,
+                .height = (UI_FONT_PADDING * 2) + window.font.recs->height,
+                .x = (UI_BORDER_SIZE * 2) + window.sidebar_len + UI_BORDER_SIZE,
+                .y = window.height - window.font.recs->height - UI_BORDER_SIZE - (UI_FONT_PADDING * 2),
+            };
+
+            DrawRectangleRounded(mode_base, 0.f, 10, COLOR_TEXT_SELECTED);
+            DrawTextEx(window.font,
+                    mode_text,
+                    (Vector2){ (UI_BORDER_SIZE * 2) + window.sidebar_len + UI_BORDER_SIZE + window.font.recs->width, window.height - window.font.recs->height - UI_BORDER_SIZE - UI_FONT_PADDING },
+                    window.font.baseSize, 0.0f, COLOR_TEXT_INVERTED);
+
+            const char* lines_text = TextFormat("%zu lines", file.text.used - 1);
+            int lines_size = MeasureTextEx(window.font, lines_text, window.font.baseSize, .0f).x;
+            Rectangle lines_base = (Rectangle){
+                .width =  (window.font.recs->width * 2) + lines_size,
+                .height = (UI_FONT_PADDING * 2) + window.font.recs->height,
+                .x = mode_base.x + mode_base.width,
+                .y = window.height - window.font.recs->height - UI_BORDER_SIZE - (UI_FONT_PADDING * 2),
+            };
+
+            DrawRectangleRounded(lines_base, 0.f, 10, COLOR_SIDEBAR);
+            DrawTextEx(window.font,
+                    lines_text,
+                    (Vector2){ lines_base.x + window.font.recs->width, window.height - window.font.recs->height - UI_BORDER_SIZE - UI_FONT_PADDING },
+                    window.font.baseSize, 0.0f, COLOR_TEXT);
+            ///////////////////////////////
         }
         EndDrawing();
     }

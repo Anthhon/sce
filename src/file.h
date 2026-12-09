@@ -23,8 +23,8 @@ typedef struct {
     size_t length;
 
     text_t text;
-    size_t line_pos;
-    size_t file_pos;
+    size_t cursor_col;
+    size_t cursor_row;
 } file_t;
 
 int file_load(file_t* file, char* name);
