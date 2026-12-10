@@ -13,7 +13,7 @@ void render_text(window_t* window, file_t* file, size_t i)
 {
     DrawTextEx(window->font,
             file->text.lines[i].data,
-            (Vector2){ UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_PADDING + window->font.baseSize) * i },
+            (Vector2){ UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_SIZE + UI_FONT_PADDING) * i },
             UI_FONT_SIZE, 0.0f, COLOR_TEXT);
 }
 

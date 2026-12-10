@@ -3,6 +3,7 @@
 #include <string.h>
 #include "file.h"
 #include "log.h"
+#include "main.h"
 #include "window.h"
 
 static int line_grow(line_t* line)
@@ -162,7 +163,6 @@ int file_load(file_t* file, char* name)
         return 1;
     }
 
-    LOG_INF("File %s loaded successfully\n", name);
     return 0;
 }
 
@@ -201,6 +201,7 @@ void file_update(file_t* file)
     long curr_file_modtime = GetFileModTime(file->name);
 
     if (curr_file_modtime != 0 && curr_file_modtime != file->last_modified) {
+
         file_t new_file = {0};
 
         if (file_load(&new_file, file->name) == 0) {
