@@ -1,33 +1,42 @@
 #include <raylib.h>
 #include "main.h"
+#include "render.h"
 #include "window.h"
 #include "file.h"
 #include "color.h"
 
-// Get sidebar size accounting for maximum line index number + borders
-#define UI_SIDEBAR_ABSOLUTE_SIZE ((UI_BORDER_SIZE * 2) + window->sidebar_len)
-
-// TODO: Render line-by-line
 // TODO: Line wrapping
-void render_text(window_t* window, file_t* file, size_t i)
-{
-    DrawTextEx(window->font,
-            file->text.lines[file->upper_row + i].data,
-            (Vector2){ UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_SIZE + UI_FONT_PADDING) * i },
-            UI_FONT_SIZE, 0.0f, COLOR_TEXT);
-}
-
-void render_sidebar(window_t* window)
+void render_file_content(window_t* window, file_t* file)
 {
     DrawRectangle(0, 0, UI_SIDEBAR_ABSOLUTE_SIZE, window->height, COLOR_SIDEBAR);
-}
 
-void render_linenumber(window_t* window, file_t* file, size_t i)
-{
-    DrawTextEx(window->font,
-            TextFormat("%zu", file->upper_row + i),
-            (Vector2){ UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_PADDING + UI_FONT_SIZE) * i },
-            UI_FONT_SIZE, 0.0f, COLOR_TEXT);
+    // Render text content
+    const float char_w = MeasureTextEx(window->font, "C", UI_FONT_SIZE, 0.0f).x;
+    const size_t remaining_rows = file->text.used - file->upper_row;
+    file->rows_count = (remaining_rows < file->visible_rows) ? remaining_rows : file->visible_rows;
+
+    for (size_t i = 0; i < file->rows_count; ++i) {
+        const size_t curr_row = file->upper_row + i;
+        const line_t* curr_line = &file->text.lines[curr_row];
+        const size_t remaining_cols = curr_line->used - file->leftmost_col;
+
+        DrawTextEx(window->font,
+                TextFormat("%zu", file->upper_row + i),
+                (Vector2){ UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_PADDING + UI_FONT_SIZE) * i },
+                UI_FONT_SIZE, 0.0f, COLOR_TEXT);
+
+        file->cols_count = (remaining_cols < file->visible_cols) ? remaining_cols : curr_line->used;
+        for (size_t j = 0; j < file->cols_count; ++j) {
+            const size_t curr_col = file->leftmost_col + j;
+            if (curr_col > curr_line->used) continue; // avoid drawing out of view line gibberish
+
+            const size_t curr_char = curr_line->data[curr_col];
+            DrawTextEx(window->font,
+                    TextFormat("%c", curr_char),
+                    (Vector2){ UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (char_w * j), UI_BORDER_SIZE + (UI_FONT_SIZE + UI_FONT_PADDING) * i },
+                    UI_FONT_SIZE, 0.0f, COLOR_TEXT);
+        }
+    }
 }
 
 void render_cursor(window_t* window, file_t* file)
@@ -45,8 +54,9 @@ void render_cursor(window_t* window, file_t* file)
     float char_h = UI_FONT_SIZE;
 
     size_t screen_row = file->cursor_row - file->upper_row;
-    float x = UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (char_w * col);
-    float y = UI_BORDER_SIZE + (UI_FONT_SIZE + UI_FONT_PADDING) * screen_row;
+    size_t screen_col = file->cursor_col - file->leftmost_col;
+    float x = UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (char_w * screen_col);
+    float y = UI_BORDER_SIZE + ((UI_FONT_SIZE + UI_FONT_PADDING) * screen_row);
     DrawRectangle(x, y, char_w, char_h, COLOR_TEXT_SELECTED);
 
     // Re-draw inverted character over cursor

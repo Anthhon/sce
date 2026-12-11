@@ -54,6 +54,10 @@ int main(int argc, char** argv)
         file.visible_rows = (window.height - (UI_BORDER_SIZE * 2)) / (UI_FONT_SIZE + UI_FONT_PADDING) + 1;
         if (file.visible_rows == 0) file.visible_rows = 1;
 
+        float char_w = MeasureTextEx(window.font, "C", UI_FONT_SIZE, 0.0f).x;
+        file.visible_cols = (window.width - UI_BORDER_SIZE - ((UI_BORDER_SIZE * 2) + window.sidebar_len)) / (char_w);
+        if (file.visible_cols == 0) file.visible_cols = 1;
+
         // Check user input
         input_navigate(&file);
 
@@ -61,18 +65,7 @@ int main(int argc, char** argv)
         {
             ClearBackground(COLOR_BACKGROUND);
 
-            render_sidebar(&window);
-
-            // Avoids trying to render more than necessary for small files
-            size_t remaining_rows = file.text.used - file.upper_row;
-            file.rows_count = (remaining_rows < file.visible_rows) ? remaining_rows : file.visible_rows;
-
-            // Render window/file content
-            for (size_t i = 0; i < file.rows_count; ++i) {
-                render_linenumber(&window, &file, i);
-                render_text(&window, &file, i);
-            }
-
+            render_file_content(&window, &file);
             render_cursor(&window, &file);
         }
         EndDrawing();

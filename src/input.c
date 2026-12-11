@@ -16,12 +16,20 @@ static inline void update_cursor_col(file_t* file)
     while (file->cursor_col && is_cont(s[file->cursor_col])) --file->cursor_col;
 }
 
-static inline void update_row_limits(file_t* file)
+static inline void update_visible_content(file_t* file)
 {
+    // Vertical limits
     if (file->cursor_row < file->upper_row) {
         file->upper_row = file->cursor_row;
     } else if (file->cursor_row >= file->upper_row + file->visible_rows) {
         file->upper_row = file->cursor_row - file->visible_rows + 1;
+    }
+
+    // Horizontal bounds
+    if (file->cursor_col < file->leftmost_col) {
+        file->leftmost_col = file->cursor_col;
+    } else if (file->cursor_col >= file->leftmost_col + file->visible_cols - 1) {
+        file->leftmost_col = file->cursor_col - file->visible_cols + 1;
     }
 }
 
@@ -74,5 +82,5 @@ void input_navigate(file_t* file)
         }
     }
 
-    update_row_limits(file);
+    update_visible_content(file);
 }

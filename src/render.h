@@ -4,9 +4,10 @@
 #include "window.h"
 #include "file.h"
 
-void render_text(window_t* window, file_t* file, size_t i);
-void render_sidebar(window_t* window);
-void render_linenumber(window_t* window, file_t* file, size_t i);
+// Get sidebar size accounting for maximum line index number + borders
+#define UI_SIDEBAR_ABSOLUTE_SIZE ((UI_BORDER_SIZE * 2) + window->sidebar_len)
+
+void render_file_content(window_t* window, file_t* file);
 void render_cursor(window_t* window, file_t* file);
 
 #endif // RENDER_H_
