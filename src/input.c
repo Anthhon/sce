@@ -1,4 +1,5 @@
 #include <raylib.h>
+#include "input.h"
 #include "file.h"
 #include "log.h"
 
@@ -24,16 +25,34 @@ static inline void update_row_limits(file_t* file)
     }
 }
 
+static bool key_repeat(int key, int brake, float* timer)
+{
+    if (IsKeyPressed(key) && !IsKeyPressed(brake)) {
+        *timer = REPEAT_DELAY;
+        return true;
+    }
+    if (!IsKeyDown(key) || IsKeyDown(brake)) return false;
+
+    *timer -= GetFrameTime();
+    if (*timer <= 0.0f) {
+        *timer = REPEAT_STEP;
+        return true;
+    }
+
+    return false;
+}
+
+static float h_timer, j_timer, k_timer, l_timer;
 void input_navigate(file_t* file)
 {
     // Horizontal move
-    if (IsKeyPressed(KEY_H)) {
+    if (key_repeat(KEY_H, KEY_L, &h_timer)) {
         const char* s = file->text.lines[file->cursor_row].data;
 
         if (file->cursor_col) {
             do { --file->cursor_col; } while (file->cursor_col && is_cont(s[file->cursor_col]));
         }
-    } else if (IsKeyPressed(KEY_L)) {
+    } else if (key_repeat(KEY_L, KEY_H, &l_timer)) {
         const char* s = file->text.lines[file->cursor_row].data;
         size_t cursor_col_max = file->text.lines[file->cursor_row].used;
 
@@ -43,12 +62,12 @@ void input_navigate(file_t* file)
     }
 
     // Vertical move
-    if (IsKeyPressed(KEY_J) || GetMouseWheelMove() < 0.0f) {
+    if (key_repeat(KEY_J, KEY_K, &j_timer) || GetMouseWheelMove() < 0.0f) {
         if (file->cursor_row < file->text.used - 1) {
             ++file->cursor_row;
             update_cursor_col(file);
         }
-    } else if (IsKeyPressed(KEY_K) || GetMouseWheelMove() > 0.0f) {
+    } else if (key_repeat(KEY_K, KEY_J, &k_timer) || GetMouseWheelMove() > 0.0f) {
         if (file->cursor_row) {
             --file->cursor_row;
             update_cursor_col(file);
