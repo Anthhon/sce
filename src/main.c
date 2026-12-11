@@ -51,7 +51,8 @@ int main(int argc, char** argv)
         file_update(&file);
 
         // Calculate max text fit for window rendering
-        file.lower_row = (window.height - (UI_BORDER_SIZE * 2)) / (UI_FONT_SIZE + UI_FONT_PADDING);
+        file.visible_rows = (window.height - (UI_BORDER_SIZE * 2)) / (UI_FONT_SIZE + UI_FONT_PADDING) + 1;
+        if (file.visible_rows == 0) file.visible_rows = 1;
 
         // Check user input
         input_navigate(&file);
@@ -62,12 +63,14 @@ int main(int argc, char** argv)
 
             render_sidebar(&window);
 
+            // Avoids trying to render more than necessary for small files
+            size_t remaining_rows = file.text.used - file.upper_row;
+            file.rows_count = (remaining_rows < file.visible_rows) ? remaining_rows : file.visible_rows;
+
             // Render window/file content
-            for (size_t i = 0; i < file.text.used; ++i) {
-                if (i <= file.lower_row) {
-                    render_linenumber(&window, i);
-                    render_text(&window, &file, i);
-                }
+            for (size_t i = 0; i < file.rows_count; ++i) {
+                render_linenumber(&window, &file, i);
+                render_text(&window, &file, i);
             }
 
             render_cursor(&window, &file);

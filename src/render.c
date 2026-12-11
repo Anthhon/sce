@@ -12,7 +12,7 @@
 void render_text(window_t* window, file_t* file, size_t i)
 {
     DrawTextEx(window->font,
-            file->text.lines[i].data,
+            file->text.lines[file->upper_row + i].data,
             (Vector2){ UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_SIZE + UI_FONT_PADDING) * i },
             UI_FONT_SIZE, 0.0f, COLOR_TEXT);
 }
@@ -22,14 +22,13 @@ void render_sidebar(window_t* window)
     DrawRectangle(0, 0, UI_SIDEBAR_ABSOLUTE_SIZE, window->height, COLOR_SIDEBAR);
 }
 
-void render_linenumber(window_t* window, size_t i)
+void render_linenumber(window_t* window, file_t* file, size_t i)
 {
     DrawTextEx(window->font,
-            TextFormat("%zu", i),
-            (Vector2){ UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_PADDING + window->font.baseSize) * i },
+            TextFormat("%zu", file->upper_row + i),
+            (Vector2){ UI_BORDER_SIZE, UI_BORDER_SIZE + (UI_FONT_PADDING + UI_FONT_SIZE) * i },
             UI_FONT_SIZE, 0.0f, COLOR_TEXT);
 }
-
 
 void render_cursor(window_t* window, file_t* file)
 {
@@ -44,8 +43,10 @@ void render_cursor(window_t* window, file_t* file)
     // Draw cursor indicator
     float char_w = MeasureTextEx(window->font, "C", UI_FONT_SIZE, 0.0f).x;
     float char_h = UI_FONT_SIZE;
+
+    size_t screen_row = file->cursor_row - file->upper_row;
     float x = UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (char_w * col);
-    float y = UI_BORDER_SIZE + (UI_FONT_PADDING + window->font.baseSize) * file->cursor_row;
+    float y = UI_BORDER_SIZE + (UI_FONT_SIZE + UI_FONT_PADDING) * screen_row;
     DrawRectangle(x, y, char_w, char_h, COLOR_TEXT_SELECTED);
 
     // Re-draw inverted character over cursor

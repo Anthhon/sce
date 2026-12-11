@@ -24,7 +24,8 @@ typedef struct {
 
     text_t text;
     size_t upper_row;
-    size_t lower_row;
+    size_t visible_rows;
+    size_t rows_count;
 
     size_t cursor_col;
     size_t cursor_row;
