@@ -1,4 +1,5 @@
 #include <raylib.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "file.h"
@@ -22,6 +23,46 @@ static int line_grow(line_t* line)
 
     line->data = tmp;
     line->capacity = new_capacity;
+
+    return 0;
+}
+
+int char_remove(line_t* line, size_t pos)
+{
+    if (line == NULL) {
+        LOG_ERR("Could not remove character from NULL line\n");
+        return 1;
+    }
+
+    // TODO: Remove entire line and go to line above
+    if (pos >= line->used) return 0;
+
+    memmove(&line->data[pos], &line->data[pos + 1], line->used - pos);
+    --line->used;
+
+    return 0;
+}
+
+int char_insert(line_t* line, size_t pos, char input)
+{
+    if (line == NULL) {
+        LOG_ERR("Could not insert character into NULL line\n");
+        return 1;
+    }
+    if (pos > line->used) {
+        LOG_ERR("Insert position out of bounds\n");
+        return 1;
+    }
+
+    // makes room for used + input + '\0'
+    if (line->used + 2 > line->capacity) {
+        if (line_grow(line)) return 1;
+    }
+
+    memmove(line->data + pos + 1, line->data + pos, line->used - pos + 1);
+    line->data[pos] = input;
+    ++line->used;
+
     return 0;
 }
 
@@ -38,6 +79,7 @@ static int line_append(char c, line_t* line)
 
     line->data[line->used++] = c;
     line->data[line->used] = '\0';
+
     return 0;
 }
 
@@ -72,6 +114,7 @@ static int text_grow(text_t* text)
 
     text->lines = tmp;
     text->capacity = new_capacity;
+
     return 0;
 }
 
@@ -117,23 +160,23 @@ static int file_parse(file_t* file, const char* content)
     }
 
     for (size_t i = 0; i < file->length; ++i) {
-        char c = content[i];
+        char curr_char = content[i];
 
-        if (c == '\r') continue;
+        if (curr_char == '\r') continue;
 
-        if (c == '\n') {
+        if (curr_char == '\n') {
             if (text_new_line(&file->text)) return 1;
             continue;
         }
 
-        if (c == '\t') {
+        if (curr_char == '\t') {
             for (int i = 0; i < 4; ++i) {
                 if (line_append(' ', &file->text.lines[file->text.used - 1])) return 1;
             }
             continue;
         }
 
-        if (line_append(c, &file->text.lines[file->text.used - 1])) return 1;
+        if (line_append(curr_char, &file->text.lines[file->text.used - 1])) return 1;
     }
 
     return 0;

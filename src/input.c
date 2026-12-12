@@ -2,10 +2,11 @@
 #include "input.h"
 #include "file.h"
 #include "log.h"
+#include "modes.h"
+#include "window.h"
 
 // Check for punctuated chars
 static inline bool is_cont(char c) { return ((unsigned char)c & 0xC0) == 0x80; }
-
 // Update line position when coming from a greater/smaller line
 static inline void update_cursor_col(file_t* file)
 {
@@ -33,7 +34,7 @@ static inline void update_visible_content(file_t* file)
     }
 }
 
-static bool key_repeat(int key, int brake, float* timer)
+static bool key_repeat_braked(int key, int brake, float* timer)
 {
     if (IsKeyPressed(key) && !IsKeyPressed(brake)) {
         *timer = REPEAT_DELAY;
@@ -50,37 +51,107 @@ static bool key_repeat(int key, int brake, float* timer)
     return false;
 }
 
-static float h_timer, j_timer, k_timer, l_timer;
-void input_navigate(file_t* file)
+static bool key_repeat(int key, float* timer)
 {
-    // Horizontal move
-    if (key_repeat(KEY_H, KEY_L, &h_timer)) {
-        const char* s = file->text.lines[file->cursor_row].data;
+    if (IsKeyPressed(key)) {
+        *timer = REPEAT_DELAY;
+        return true;
+    }
+    if (!IsKeyDown(key)) return false;
 
+    *timer -= GetFrameTime();
+    if (*timer <= 0.0f) {
+        *timer = REPEAT_STEP;
+        return true;
+    }
+
+    return false;
+}
+
+static float left_timer, down_timer, up_timer, right_timer;
+static float delete_timer;
+void input_check(window_t* window, file_t* file)
+{
+    line_t* curr_line = &file->text.lines[file->cursor_row];
+    const modes_t curr_mode = file->mode;
+
+    // TODO: Think about a better not so much biblically accurate solution
+    //
+    // Obs.: This entire shit looks obscure as fuck but the entirety of it is just, when navigating allow 
+    // the entire set of keys as 'hjlk', arrows and scroll and when editing remove the 'hjlk'
+
+    if (((curr_mode != EDIT) && (key_repeat_braked(KEY_H, KEY_L, &left_timer) || key_repeat_braked(KEY_BACKSPACE, KEY_L, &right_timer))) || 
+            (key_repeat_braked(KEY_LEFT, KEY_RIGHT, &left_timer))) {
         if (file->cursor_col) {
-            do { --file->cursor_col; } while (file->cursor_col && is_cont(s[file->cursor_col]));
+            do { --file->cursor_col; } while (file->cursor_col && is_cont(curr_line->data[file->cursor_col]));
+        } else if (file->cursor_row > 0) {
+            --file->cursor_row;
+
+            line_t prev_row = file->text.lines[file->cursor_row];
+            file->cursor_col = prev_row.used;
         }
-    } else if (key_repeat(KEY_L, KEY_H, &l_timer)) {
-        const char* s = file->text.lines[file->cursor_row].data;
+    } else if (((curr_mode != EDIT) && (key_repeat_braked(KEY_L, KEY_H, &right_timer) || key_repeat_braked(KEY_SPACE, KEY_H, &right_timer))) ||
+            (key_repeat_braked(KEY_RIGHT, KEY_LEFT, &right_timer))) {
         size_t cursor_col_max = file->text.lines[file->cursor_row].used;
 
         if (file->cursor_col < cursor_col_max) {
-            do { ++file->cursor_col; } while (file->cursor_col < cursor_col_max && is_cont(s[file->cursor_col]));
+            do { ++file->cursor_col; } while (file->cursor_col < cursor_col_max && is_cont(curr_line->data[file->cursor_col]));
+        } else if (file->cursor_row < file->text.used) {
+            ++file->cursor_row;
+            file->cursor_col = 0;
         }
     }
-
-    // Vertical move
-    if (key_repeat(KEY_J, KEY_K, &j_timer) || GetMouseWheelMove() < 0.0f) {
+    if (((curr_mode != EDIT) && (key_repeat_braked(KEY_J, KEY_K, &down_timer) || GetMouseWheelMove() < 0.0f)) ||
+            ((key_repeat_braked(KEY_DOWN, KEY_UP, &down_timer) || GetMouseWheelMove() < 0.0f))) {
         if (file->cursor_row < file->text.used - 1) {
             ++file->cursor_row;
             update_cursor_col(file);
+        } else {
+            file->cursor_col = curr_line->used;
         }
-    } else if (key_repeat(KEY_K, KEY_J, &k_timer) || GetMouseWheelMove() > 0.0f) {
-        if (file->cursor_row) {
+    } else if (((curr_mode != EDIT) && (key_repeat_braked(KEY_K, KEY_J, &up_timer) || GetMouseWheelMove() > 0.0f)) ||
+            ((key_repeat_braked(KEY_UP, KEY_DOWN, &up_timer) || GetMouseWheelMove() > 0.0f))) {
+        if (file->cursor_row > 0) {
             --file->cursor_row;
             update_cursor_col(file);
+        } else {
+            file->cursor_col = 0;
         }
     }
 
-    update_visible_content(file);
+    switch (file->mode) {
+        case NAVIGATE:
+            if (IsKeyPressed(KEY_ESCAPE)) {
+                window->is_closed = true;
+            }
+
+            if (IsKeyPressed(KEY_E)) {
+                file->mode = EDIT;
+            }
+
+            update_visible_content(file);
+            break;
+        case EDIT:
+            if (IsKeyPressed(KEY_ESCAPE)) {
+                file->mode = NAVIGATE;
+            }
+
+            if (key_repeat(KEY_BACKSPACE, &delete_timer)) {
+                if (file->cursor_col > 0) {
+                    char_remove(curr_line, file->cursor_col - 1);
+                    --file->cursor_col;
+                }
+            } else if (key_repeat(KEY_DELETE, &delete_timer)) {
+                char_remove(curr_line, file->cursor_col);
+            }
+
+            char input_char = GetCharPressed();
+            if (input_char != '\0') {
+                char_insert(curr_line, file->cursor_col, input_char);
+                ++file->cursor_col;
+            }
+
+            break;
+        default: LOG_CRT(1, "Congrats, you executed an undefined mode somehow\n");
+    }
 }

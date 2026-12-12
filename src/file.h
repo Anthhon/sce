@@ -2,6 +2,7 @@
 #define FILE_H_
 
 #include <stdlib.h>
+#include "modes.h"
 
 typedef struct {
     char* data;
@@ -22,6 +23,8 @@ typedef struct {
     long last_modified;
     size_t length;
 
+    modes_t mode;
+
     text_t text;
     size_t visible_rows;
     size_t visible_cols;
@@ -34,6 +37,8 @@ typedef struct {
     size_t cursor_row;
 } file_t;
 
+int char_insert(line_t* line, size_t pos, char c);
+int char_remove(line_t* line, size_t pos);
 int file_load(file_t* file, char* name);
 int file_check(char* filepath);
 void file_free(file_t* file);

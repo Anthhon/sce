@@ -11,6 +11,7 @@ typedef struct {
     uint16_t width;
     uint16_t height;
     uint16_t fps;
+    bool is_closed;
     
     Font font;
     int flags;

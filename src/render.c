@@ -1,4 +1,5 @@
 #include <raylib.h>
+#include "log.h"
 #include "main.h"
 #include "render.h"
 #include "window.h"
@@ -42,11 +43,11 @@ void render_file_content(window_t* window, file_t* file)
 void render_cursor(window_t* window, file_t* file)
 {
     // Solves text misalign from special characters
-    const char* s = file->text.lines[file->cursor_row].data;
+    line_t* line = &file->text.lines[file->cursor_row];
     size_t col = 0;
 
     for (size_t i = 0; i < file->cursor_col; ++i) {
-        col += ((unsigned char)s[i] & 0xC0) != 0x80;
+        col += ((unsigned char)line->data[i] & 0xC0) != 0x80;
     }
 
     // Draw cursor indicator
@@ -62,7 +63,7 @@ void render_cursor(window_t* window, file_t* file)
     // Re-draw inverted character over cursor
     if (file->cursor_col < file->text.lines[file->cursor_row].used) {
         int size = 0;
-        int cp = GetCodepointNext(s + file->cursor_col, &size);
+        int cp = GetCodepointNext(line->data + file->cursor_col, &size);
         DrawTextCodepoint(window->font, cp, (Vector2){ x, y }, UI_FONT_SIZE, COLOR_TEXT_INVERTED);
     }
 }

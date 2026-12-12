@@ -43,11 +43,12 @@ int main(int argc, char** argv)
     }
     window_update_sidebar_size(&window, &file);
 
-    while (!WindowShouldClose())
+    while (!window.is_closed)
     {
         // Update window context
         window.width = GetScreenWidth();
         window.height = GetScreenHeight();
+
         file_update(&file);
 
         // Calculate max text fit for window rendering
@@ -59,7 +60,9 @@ int main(int argc, char** argv)
         if (file.visible_cols == 0) file.visible_cols = 1;
 
         // Check user input
-        input_navigate(&file);
+        input_check(&window, &file);
+
+        // TODO: Add mode user UI feedback
 
         BeginDrawing();
         {
