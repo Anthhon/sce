@@ -52,7 +52,7 @@ int main(int argc, char** argv)
         file_update(&file);
 
         // Calculate max text fit for window rendering
-        file.visible_rows = (window.height - (UI_BORDER_SIZE * 2)) / (UI_FONT_SIZE + UI_FONT_PADDING) + 1;
+        file.visible_rows = (window.height - (UI_BORDER_SIZE * 2)) / (UI_FONT_SIZE + UI_FONT_PADDING);
         if (file.visible_rows == 0) file.visible_rows = 1;
 
         float char_w = MeasureTextEx(window.font, "C", UI_FONT_SIZE, 0.0f).x;
@@ -70,6 +70,7 @@ int main(int argc, char** argv)
 
             render_file_content(&window, &file);
             render_cursor(&window, &file);
+            render_position_bar(&window, &file);
         }
         EndDrawing();
     }

@@ -6,6 +6,13 @@
 #include "file.h"
 #include "color.h"
 
+void render_position_bar(window_t* window, file_t* file)
+{
+    float file_pos_percentage = (float)file->cursor_row / (file->text.used - 1);
+    float file_pos_width = window->width * file_pos_percentage;
+    DrawRectangle(0, window->height - UI_POSITION_BAR_HEIGHT, file_pos_width, UI_POSITION_BAR_HEIGHT, COLOR_TEXT_SELECTED);
+}
+
 // TODO: Line wrapping
 void render_file_content(window_t* window, file_t* file)
 {
