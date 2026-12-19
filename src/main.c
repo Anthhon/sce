@@ -71,6 +71,17 @@ int main(int argc, char** argv)
             render_file_content(&window, &file);
             render_cursor(&window, &file);
             render_position_bar(&window, &file);
+
+            // Render content limit indicator
+            size_t row_size = UI_FONT_SIZE + UI_FONT_PADDING;
+            size_t line_y = 0;
+
+            if ((file.upper_row + file.visible_rows) == file.text.used) {
+                line_y = UI_BORDER_SIZE + (row_size * file.visible_rows) + UI_CONTENT_LIMIT_PADDING;
+                DrawLineEx((Vector2){ .x = UI_BORDER_SIZE, .y = line_y }, (Vector2) { .x = UI_BORDER_SIZE + window.sidebar_len, .y = line_y },
+                        1.0f, HEX2CLR(0xFFFFFFFF));
+            }
+
         }
         EndDrawing();
     }

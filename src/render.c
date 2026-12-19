@@ -6,6 +6,17 @@
 #include "file.h"
 #include "color.h"
 
+void render_content_limit(window_t* window, file_t* file)
+{
+    if ((file->upper_row + file->visible_rows) == file->text.used) {
+        size_t row_size = UI_FONT_SIZE + UI_FONT_PADDING;
+        size_t line_y = UI_BORDER_SIZE + (row_size * file->visible_rows) + UI_CONTENT_LIMIT_PADDING;
+
+        DrawLineEx((Vector2){ .x = UI_BORDER_SIZE, .y = line_y }, (Vector2) { .x = UI_BORDER_SIZE + window->sidebar_len, .y = line_y },
+                1.0f, HEX2CLR(0xFFFFFFFF));
+    }
+}
+
 void render_position_bar(window_t* window, file_t* file)
 {
     float file_pos_percentage = (float)file->cursor_row / (file->text.used - 1);

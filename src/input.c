@@ -119,14 +119,23 @@ void input_check(window_t* window, file_t* file)
         }
     }
 
+    int key_input = GetKeyPressed();
     switch (file->mode) {
         case NAVIGATE:
             if (IsKeyPressed(KEY_ESCAPE)) {
                 window->is_closed = true;
             }
 
-            if (IsKeyPressed(KEY_E)) {
+            if (key_input == KEY_E) {
                 file->mode = EDIT;
+            }
+
+            if (key_input == KEY_G) {
+                if (IsKeyDown(KEY_LEFT_SHIFT)) {
+                    file->cursor_row = file->text.used - 1;
+                } else {
+                    file->cursor_row = 0;
+                }
             }
 
             update_visible_content(file);
@@ -146,7 +155,7 @@ void input_check(window_t* window, file_t* file)
             }
 
             char input_char = GetCharPressed();
-            if (input_char != '\0') {
+            if (GetKeyName(key_input) != NULL) {
                 char_insert(curr_line, file->cursor_col, input_char);
                 ++file->cursor_col;
             }

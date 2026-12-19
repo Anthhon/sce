@@ -7,5 +7,6 @@
 #define UI_BORDER_SIZE 16.f
 #define UI_FONT_PADDING ((float)UI_FONT_SIZE / 10.f)
 #define UI_POSITION_BAR_HEIGHT 3
+#define UI_CONTENT_LIMIT_PADDING 6
 
 #endif // MAIN_H_
