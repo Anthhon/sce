@@ -98,6 +98,28 @@ static int line_init(line_t* line)
     return 0;
 }
 
+int text_line_remove(text_t* text, size_t row_pos)
+{
+    if (text == NULL) {
+        LOG_ERR("Trying to remove line from NULL text buffer\n");
+        return 1;
+    }
+
+    if (row_pos >= text->used) {
+        LOG_ERR("Trying to remove line out of bounds\n");
+        return 1;
+    }
+
+    if (text->used == 1) return 0;
+
+    free(text->lines[row_pos].data);
+    memmove(&text->lines[row_pos], &text->lines[row_pos + 1], (text->used - row_pos - 1) * sizeof(*text->lines));
+    --text->used;
+    memset(&text->lines[text->used], 0, sizeof(*text->lines));
+
+    return 0;
+}
+
 static int text_grow(text_t* text)
 {
     if (text == NULL) {
@@ -114,6 +136,32 @@ static int text_grow(text_t* text)
 
     text->lines = tmp;
     text->capacity = new_capacity;
+
+    return 0;
+}
+
+int text_line_insert(text_t* text, size_t row_pos)
+{
+    if (text == NULL) {
+        LOG_ERR("Trying to insert line at NULL text buffer\n");
+        return 1;
+    }
+
+    if (row_pos > text->used) {
+        LOG_ERR("Trying to insert line out of bounds\n");
+        return 1;
+    }
+
+    if (text->used == text->capacity) {
+        if (text_grow(text)) return 1;
+    }
+
+    line_t new_line;
+    if (line_init(&new_line)) return 1;
+
+    memmove(&text->lines[row_pos + 1], &text->lines[row_pos], (text->used - row_pos) * sizeof(*text->lines));
+    text->lines[row_pos] = new_line;
+    ++text->used;
 
     return 0;
 }

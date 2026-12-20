@@ -3,6 +3,7 @@
 #include "main.h"
 #include "render.h"
 #include "window.h"
+#include "modes.h"
 #include "file.h"
 #include "color.h"
 
@@ -21,7 +22,9 @@ void render_position_bar(window_t* window, file_t* file)
 {
     float file_pos_percentage = (float)file->cursor_row / (file->text.used - 1);
     float file_pos_width = window->width * file_pos_percentage;
-    DrawRectangle(0, window->height - UI_POSITION_BAR_HEIGHT, file_pos_width, UI_POSITION_BAR_HEIGHT, COLOR_TEXT_SELECTED);
+    Color bar_mode_color = mode_color[file->mode];
+
+    DrawRectangle(0, window->height - UI_POSITION_BAR_HEIGHT, file_pos_width, UI_POSITION_BAR_HEIGHT, bar_mode_color);
 }
 
 // TODO: Line wrapping
@@ -76,12 +79,21 @@ void render_cursor(window_t* window, file_t* file)
     size_t screen_col = file->cursor_col - file->leftmost_col;
     float x = UI_SIDEBAR_ABSOLUTE_SIZE + UI_BORDER_SIZE + (char_w * screen_col);
     float y = UI_BORDER_SIZE + ((UI_FONT_SIZE + UI_FONT_PADDING) * screen_row);
-    DrawRectangle(x, y, char_w, char_h, COLOR_TEXT_SELECTED);
 
-    // Re-draw inverted character over cursor
-    if (file->cursor_col < file->text.lines[file->cursor_row].used) {
-        int size = 0;
-        int cp = GetCodepointNext(line->data + file->cursor_col, &size);
-        DrawTextCodepoint(window->font, cp, (Vector2){ x, y }, UI_FONT_SIZE, COLOR_TEXT_INVERTED);
+    switch (file->mode) {
+        case NAVIGATE:
+            DrawRectangle(x, y, char_w, char_h, COLOR_TEXT_SELECTED);
+
+            // Re-draw inverted character over cursor
+            if (file->cursor_col < file->text.lines[file->cursor_row].used) {
+                int size = 0;
+                int cp = GetCodepointNext(line->data + file->cursor_col, &size);
+                DrawTextCodepoint(window->font, cp, (Vector2){ x, y }, UI_FONT_SIZE, COLOR_TEXT_INVERTED);
+            }
+            break;
+        case EDIT:
+            DrawLineEx((Vector2) { .x = x , .y = y }, (Vector2) { .x = x , .y = y + char_h }, 2.0f, COLOR_TEXT_SELECTED);
+            break;
+        default: break;
     }
 }

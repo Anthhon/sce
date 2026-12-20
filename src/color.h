@@ -1,7 +1,14 @@
 #ifndef COLOR_H_
 #define COLOR_H_
 
-#define HEX2CLR(hex) (Color) { \
+#define HEX2CLR(hex) (Color) {    \
+    .r = ((hex) >> 24) & 0xFF,    \
+    .g = ((hex) >> 16 ) & 0xFF,   \
+    .b = ((hex) >> 8) & 0xFF,     \
+    .a = (hex) & 0xFF             \
+}
+
+#define HEX2CLRCONST(hex) {       \
     .r = ((hex) >> 24) & 0xFF,    \
     .g = ((hex) >> 16 ) & 0xFF,   \
     .b = ((hex) >> 8) & 0xFF,     \
