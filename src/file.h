@@ -41,6 +41,7 @@ int char_insert(line_t* line, size_t pos, char c);
 int char_remove(line_t* line, size_t pos);
 int line_insert(text_t* text, size_t row_pos);
 int line_remove(text_t* text, size_t row_pos);
+int line_split(text_t* text, size_t source_row, size_t source_col);
 int line_join(text_t* text, size_t row_pos);
 int file_load(file_t* file, char* name);
 int file_check(char* filepath);

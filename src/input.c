@@ -242,9 +242,12 @@ void input_check(window_t* window, file_t* file)
             }
 
             if (action_check(ACT_ENTER)) {
-                char_insert(curr_line, file->cursor_col, '\n');
+                if (file->cursor_row < file->text.used) {
+                    line_split(&file->text, file->cursor_row, file->cursor_col);
+                }
                 file->cursor_col = 0;
                 ++file->cursor_row;
+                file->mode = MODE_EDIT;
             }
 
             if (action_check(ACT_SPACE)) {

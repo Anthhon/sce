@@ -116,6 +116,27 @@ int line_remove(text_t* text, size_t row_pos)
     return 0;
 }
 
+int line_split(text_t* text, size_t source_row, size_t source_col)
+{
+    if (text == NULL || source_row >= text->used) {
+        LOG_ERR("Trying to join line out of bounds\n");
+        return 1;
+    }
+
+    if (line_insert(text, source_row + 1)) return 1;
+
+    line_t* source = &text->lines[source_row];
+    line_t* target = &text->lines[source_row + 1];
+
+    for (size_t i = source->used - 1; i >= source_col; --i) {
+        if (char_insert(target, 0, source->data[i])) return 1;
+        if (char_remove(source, source->data[i])) return 1;
+        source->used -= 1;
+    }
+
+    return 0;
+}
+
 int line_join(text_t* text, size_t row_pos)
 {
     if (text == NULL || row_pos == 0 || row_pos >= text->used) {
@@ -295,8 +316,6 @@ int char_remove(line_t* line, size_t pos)
         LOG_ERR("Could not remove character from NULL line\n");
         return 1;
     }
-
-    // TODO: Remove entire line and go to line above
     if (pos >= line->used) return 0;
 
     memmove(&line->data[pos], &line->data[pos + 1], line->used - pos);
