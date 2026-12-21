@@ -7,6 +7,41 @@
 #include "main.h"
 #include "window.h"
 
+static int text_grow(text_t* text)
+{
+    if (text == NULL) {
+        LOG_ERR("Could not grow invalid text buffer\n");
+        return 1;
+    }
+
+    size_t new_capacity = text->capacity * 2;
+    line_t* tmp = (line_t*)realloc(text->lines, new_capacity * sizeof(*text->lines));
+    if (tmp == NULL) {
+        LOG_ERR("Could not grow text buffer\n");
+        return 1;
+    }
+
+    text->lines = tmp;
+    text->capacity = new_capacity;
+
+    return 0;
+}
+
+static int text_init(text_t* text)
+{
+    if (text == NULL) return 1;
+
+    text->used = 0;
+    text->capacity = 1;
+    text->lines = (line_t*)calloc(text->capacity, sizeof(*text->lines));
+    if (text->lines == NULL) {
+        LOG_ERR("Could not allocate enough memory\n");
+        return 1;
+    }
+
+    return 0;
+}
+
 static int line_grow(line_t* line)
 {
     if (line == NULL) {
@@ -23,45 +58,6 @@ static int line_grow(line_t* line)
 
     line->data = tmp;
     line->capacity = new_capacity;
-
-    return 0;
-}
-
-int char_remove(line_t* line, size_t pos)
-{
-    if (line == NULL) {
-        LOG_ERR("Could not remove character from NULL line\n");
-        return 1;
-    }
-
-    // TODO: Remove entire line and go to line above
-    if (pos >= line->used) return 0;
-
-    memmove(&line->data[pos], &line->data[pos + 1], line->used - pos);
-    --line->used;
-
-    return 0;
-}
-
-int char_insert(line_t* line, size_t pos, char input)
-{
-    if (line == NULL) {
-        LOG_ERR("Could not insert character into NULL line\n");
-        return 1;
-    }
-    if (pos > line->used + 1) {
-        LOG_ERR("Insert position out of bounds\n");
-        return 1;
-    }
-
-    // makes room for used + input + '\0'
-    if (line->used + 2 > line->capacity) {
-        if (line_grow(line)) return 1;
-    }
-
-    memmove(line->data + pos + 1, line->data + pos, line->used - pos + 1);
-    line->data[pos] = input;
-    ++line->used;
 
     return 0;
 }
@@ -98,7 +94,7 @@ static int line_init(line_t* line)
     return 0;
 }
 
-int text_line_remove(text_t* text, size_t row_pos)
+int line_remove(text_t* text, size_t row_pos)
 {
     if (text == NULL) {
         LOG_ERR("Trying to remove line from NULL text buffer\n");
@@ -120,7 +116,7 @@ int text_line_remove(text_t* text, size_t row_pos)
     return 0;
 }
 
-int text_line_join(text_t* text, size_t row_pos)
+int line_join(text_t* text, size_t row_pos)
 {
     if (text == NULL || row_pos == 0 || row_pos >= text->used) {
         LOG_ERR("Trying to join line out of bounds\n");
@@ -134,30 +130,10 @@ int text_line_join(text_t* text, size_t row_pos)
         if (char_insert(prev, prev->used, curr->data[i])) return 1;
     }
 
-    return text_line_remove(text, row_pos);
+    return line_remove(text, row_pos);
 }
 
-static int text_grow(text_t* text)
-{
-    if (text == NULL) {
-        LOG_ERR("Could not grow invalid text buffer\n");
-        return 1;
-    }
-
-    size_t new_capacity = text->capacity * 2;
-    line_t* tmp = (line_t*)realloc(text->lines, new_capacity * sizeof(*text->lines));
-    if (tmp == NULL) {
-        LOG_ERR("Could not grow text buffer\n");
-        return 1;
-    }
-
-    text->lines = tmp;
-    text->capacity = new_capacity;
-
-    return 0;
-}
-
-int text_line_insert(text_t* text, size_t row_pos)
+int line_insert(text_t* text, size_t row_pos)
 {
     if (text == NULL) {
         LOG_ERR("Trying to insert line at NULL text buffer\n");
@@ -183,22 +159,7 @@ int text_line_insert(text_t* text, size_t row_pos)
     return 0;
 }
 
-static int text_init(text_t* text)
-{
-    if (text == NULL) return 1;
-
-    text->used = 0;
-    text->capacity = 1;
-    text->lines = (line_t*)calloc(text->capacity, sizeof(*text->lines));
-    if (text->lines == NULL) {
-        LOG_ERR("Could not allocate enough memory\n");
-        return 1;
-    }
-
-    return 0;
-}
-
-static int text_new_line(text_t* text)
+static int line_new(text_t* text)
 {
     if (text == NULL) return 1;
 
@@ -219,7 +180,7 @@ static int file_parse(file_t* file, const char* content)
         return 1;
     }
 
-    if (text_new_line(&file->text)) {
+    if (line_new(&file->text)) {
         LOG_ERR("Could not initialize %s line buffer\n", file->name);
         return 1;
     }
@@ -230,7 +191,7 @@ static int file_parse(file_t* file, const char* content)
         if (curr_char == '\r') continue;
 
         if (curr_char == '\n') {
-            if (text_new_line(&file->text)) return 1;
+            if (line_new(&file->text)) return 1;
             continue;
         }
 
@@ -325,6 +286,44 @@ int file_check(char* filepath)
         LOG_ERR("%s is not a file\n", filepath);
         return 1;
     }
+
+    return 0;
+}
+int char_remove(line_t* line, size_t pos)
+{
+    if (line == NULL) {
+        LOG_ERR("Could not remove character from NULL line\n");
+        return 1;
+    }
+
+    // TODO: Remove entire line and go to line above
+    if (pos >= line->used) return 0;
+
+    memmove(&line->data[pos], &line->data[pos + 1], line->used - pos);
+    --line->used;
+
+    return 0;
+}
+
+int char_insert(line_t* line, size_t pos, char input)
+{
+    if (line == NULL) {
+        LOG_ERR("Could not insert character into NULL line\n");
+        return 1;
+    }
+    if (pos > line->used + 1) {
+        LOG_ERR("Insert position out of bounds\n");
+        return 1;
+    }
+
+    // makes room for used + input + '\0'
+    if (line->used + 2 > line->capacity) {
+        if (line_grow(line)) return 1;
+    }
+
+    memmove(line->data + pos + 1, line->data + pos, line->used - pos + 1);
+    line->data[pos] = input;
+    ++line->used;
 
     return 0;
 }

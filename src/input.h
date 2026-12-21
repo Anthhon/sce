@@ -6,7 +6,7 @@
 #include "file.h"
 
 #define REPEAT_DELAY 0.45f
-#define REPEAT_STEP  0.15f
+#define REPEAT_STEP  0.025f
 
 void input_check(window_t* window, file_t* file);
 

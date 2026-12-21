@@ -188,14 +188,14 @@ void input_check(window_t* window, file_t* file)
 
     if (action_check(ACT_NEW_LINE_ABOVE)) {
         if (curr_row == 0) {
-            text_line_insert(&file->text, 0);
+            line_insert(&file->text, 0);
         } else {
-            text_line_insert(&file->text, curr_row);
+            line_insert(&file->text, curr_row);
         }
         file->cursor_col = 0;
         file->mode = MODE_EDIT;
     } else if (action_check(ACT_NEW_LINE_BELOW)) {
-        text_line_insert(&file->text, curr_row + 1);
+        line_insert(&file->text, curr_row + 1);
         file->cursor_row += 1;
         file->cursor_col = 0;
         file->mode = MODE_EDIT;
@@ -215,12 +215,12 @@ void input_check(window_t* window, file_t* file)
             char_remove_at(line, file->cursor_col);
         } else if (file->cursor_row > 0) {
             const size_t join_col = file->text.lines[file->cursor_row - 1].used;
-            if (text_line_join(&file->text, file->cursor_row) == 0) {
+            if (line_join(&file->text, file->cursor_row) == 0) {
                 --file->cursor_row;
                 file->cursor_col = join_col;
             }
         } else if (line->used == 0) {
-            text_line_remove(&file->text, 0);
+            line_remove(&file->text, 0);
         }
     } else if (action_check(ACT_DELETE)) {
         char_remove(curr_line, file->cursor_col);
