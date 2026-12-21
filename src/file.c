@@ -49,7 +49,7 @@ int char_insert(line_t* line, size_t pos, char input)
         LOG_ERR("Could not insert character into NULL line\n");
         return 1;
     }
-    if (pos > line->used) {
+    if (pos > line->used + 1) {
         LOG_ERR("Insert position out of bounds\n");
         return 1;
     }
@@ -118,6 +118,23 @@ int text_line_remove(text_t* text, size_t row_pos)
     memset(&text->lines[text->used], 0, sizeof(*text->lines));
 
     return 0;
+}
+
+int text_line_join(text_t* text, size_t row_pos)
+{
+    if (text == NULL || row_pos == 0 || row_pos >= text->used) {
+        LOG_ERR("Trying to join line out of bounds\n");
+        return 1;
+    }
+
+    line_t* prev = &text->lines[row_pos - 1];
+    const line_t* curr = &text->lines[row_pos];
+
+    for (size_t i = 0; i < curr->used; ++i) {
+        if (char_insert(prev, prev->used, curr->data[i])) return 1;
+    }
+
+    return text_line_remove(text, row_pos);
 }
 
 static int text_grow(text_t* text)
@@ -257,21 +274,6 @@ int file_load(file_t* file, char* name)
     return 0;
 }
 
-int file_check(char* filepath)
-{
-    if (!FileExists(filepath)) {
-        LOG_ERR("Couldn't find %s\n", filepath);
-        return 1;
-    }
-
-    if (!IsPathFile(filepath)) {
-        LOG_ERR("%s is not a file\n", filepath);
-        return 1;
-    }
-
-    return 0;
-}
-
 void file_free(file_t* file)
 {
     if (file == NULL) return;
@@ -310,4 +312,19 @@ void file_update(file_t* file)
             file->last_modified = curr_file_modtime;
         }
     }
+}
+
+int file_check(char* filepath)
+{
+    if (!FileExists(filepath)) {
+        LOG_ERR("Couldn't find %s\n", filepath);
+        return 1;
+    }
+
+    if (!IsPathFile(filepath)) {
+        LOG_ERR("%s is not a file\n", filepath);
+        return 1;
+    }
+
+    return 0;
 }

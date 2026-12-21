@@ -35,7 +35,6 @@ int main(int argc, char** argv)
     // Initializing window context
     SetConfigFlags(window.flags);
     InitWindow(window.width, window.height, window.name);
-    SetTargetFPS(window.fps);
 
     // Initialize UI
     if (font_load_embed(jetbrains_mono_data, UI_FONT_SIZE)) {
@@ -43,6 +42,7 @@ int main(int argc, char** argv)
     }
     window_update_sidebar_size(&window, &file);
 
+    SetTargetFPS(window.fps);
     while (!window.is_closed)
     {
         // Update window context

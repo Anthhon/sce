@@ -23,7 +23,7 @@ typedef struct {
     long last_modified;
     size_t length;
 
-    mode_t mode;
+    editor_mode_t mode;
 
     text_t text;
     size_t visible_rows;
@@ -41,6 +41,7 @@ int char_insert(line_t* line, size_t pos, char c);
 int char_remove(line_t* line, size_t pos);
 int text_line_insert(text_t* text, size_t row_pos);
 int text_line_remove(text_t* text, size_t row_pos);
+int text_line_join(text_t* text, size_t row_pos);
 int file_load(file_t* file, char* name);
 int file_check(char* filepath);
 void file_free(file_t* file);

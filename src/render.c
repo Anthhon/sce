@@ -81,7 +81,7 @@ void render_cursor(window_t* window, file_t* file)
     float y = UI_BORDER_SIZE + ((UI_FONT_SIZE + UI_FONT_PADDING) * screen_row);
 
     switch (file->mode) {
-        case NAVIGATE:
+        case MODE_NAV:
             DrawRectangle(x, y, char_w, char_h, COLOR_TEXT_SELECTED);
 
             // Re-draw inverted character over cursor
@@ -91,8 +91,8 @@ void render_cursor(window_t* window, file_t* file)
                 DrawTextCodepoint(window->font, cp, (Vector2){ x, y }, UI_FONT_SIZE, COLOR_TEXT_INVERTED);
             }
             break;
-        case EDIT:
-            DrawLineEx((Vector2) { .x = x , .y = y }, (Vector2) { .x = x , .y = y + char_h }, 2.0f, COLOR_TEXT_SELECTED);
+        case MODE_EDIT:
+            DrawLineEx((Vector2) { .x = x , .y = y }, (Vector2) { .x = x , .y = y + char_h }, 2.0f, mode_color[file->mode]);
             break;
         default: break;
     }

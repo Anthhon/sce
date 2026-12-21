@@ -8,7 +8,7 @@ window_t window = {
     .width = 800,
     .height = 600,
 
-    .fps = 60,
+    .fps = 80,
     .flags = (FLAG_WINDOW_MAXIMIZED |
               FLAG_WINDOW_RESIZABLE |
               FLAG_MSAA_4X_HINT     |
